@@ -1,0 +1,79 @@
+﻿services:
+  django_db:
+    image: postgres:15
+    volumes:
+      - static_volume:/app/staticfiles
+      - postgres_data:/var/lib/postgresql/data/
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_PASSWORD=${DJANGO_DB_PASSWORD}
+      - POSTGRES_USER=${DJANGO_DB_USER}
+      - POSTGRES_DB=${DJANGO_DB_NAME}
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${DJANGO_DB_USER} -d ${DJANGO_DB_NAME}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    volumes:
+      - static_volume:/app/staticfiles
+      - ./app:/app
+      - ./cookies.json:/app/tweetviewer/cookies.json
+    expose:
+      - 5000
+    env_file:
+      - .env
+    environment:
+      - DJANGO_DB_HOST=django_db
+    depends_on:
+      django_db:
+        condition: service_healthy
+    restart: unless-stopped
+    command: sh /entrypoint.sh
+
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    ports:
+      - 6969:80
+    depends_on:
+      - web
+      - django_db
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+#  worker:
+#    build: .
+#    command: celery -A tweetviewer worker -l info
+#    volumes:
+#      - ./app:/app
+#    env_file:
+#      - .env
+#    depends_on:
+#      - web
+#      - redis
+#
+#  beat:
+#    build: .
+#    command: celery -A tweetviewer beat -l info
+#    volumes:
+#      - ./app:/app
+#    env_file:
+#      - .env
+#    depends_on:
+#      - web
+#      - redis
+
+
+volumes:
+  postgres_data:
+  static_volume:

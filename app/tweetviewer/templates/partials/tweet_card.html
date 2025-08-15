@@ -1,0 +1,47 @@
+<div class="card mb-3 tweet-card">
+    <div class="card-body">
+        <div class="d-flex mb-2">
+            <img src="{{ tweet.user.profile_image_url }}" alt="{{ tweet.user.username }}" class="rounded-circle me-2"
+                 width="48">
+            <div>
+                <h5 class="mb-0">{{ tweet.user.display_name }}</h5>
+                <a href="{% url 'user_timeline' tweet.user.username %}" class="text-muted">@{{ tweet.user.username
+                    }}</a>
+            </div>
+            <div class="ms-auto">
+                <small class="text-muted">{{ tweet.created_at|date:"M d, Y" }}</small>
+            </div>
+        </div>
+
+        <p class="card-text">{{ tweet.content }}</p>
+
+        {% if tweet.media_urls %}
+        <div class="tweet-media mb-3">
+            {% for url in tweet.media_urls %}
+            <img src="{{ url }}" alt="Tweet media" class="img-fluid rounded mb-2">
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="d-flex text-muted">
+            <div class="me-3">
+                <i class="bi bi-heart"></i> {{ tweet.like_count }}
+            </div>
+            <div class="me-3">
+                <i class="bi bi-repeat"></i> {{ tweet.retweet_count }}
+            </div>
+            <div>
+                <i class="bi bi-chat"></i> {{ tweet.reply_count }}
+            </div>
+
+            {% if user.is_authenticated %}
+            <div class="ms-auto">
+                <button class="btn btn-sm {% if tweet in user.bookmarked_tweets.all %}btn-warning{% else %}btn-outline-warning{% endif %} bookmark-btn"
+                        data-tweet-id="{{ tweet.tweet_id }}">
+                    <i class="bi bi-bookmark{% if tweet in user.bookmarked_tweets.all %}-fill{% endif %}"></i>
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
